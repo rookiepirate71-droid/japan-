@@ -24,6 +24,10 @@
   var STATION_S = [0.10, 0.26, 0.42, 0.58, 0.74, 0.90];
   var stations = JP.prefectures;
   var stationIndex = 0, routeDirty = false, travel = 0;
+  var signIndex = 0, pendingSign = -1, signSwapAt = 0;   // the board may lag one index under reduced motion
+  // The between-stops transition is the tunnel (js/tunnel.js); each stop keeps a landmark (js/landmarks.js).
+  if (JP.tunnel) JP.tunnel.configure(STATION_S);
+  if (JP.landmarks) JP.landmarks.configure(STATION_S, stations.map(function (p) { return p.id; }));
 
   /* ---------------------------------------------------------------- styles */
   var css = [
@@ -1169,10 +1173,10 @@
   // The board and the route share the frame's one stop index. Reserve independent
   // ink bounds for the number, Japanese name and Latin name at every aspect ratio.
   function drawStationSigns(g,w,h,s) {
-    var place = stations[stationIndex];
+    var place = stations[signIndex];
     var width = clamp(w*.212,122,212);
     var height = clamp(h*.195,52,66);
-    var phase = clamp((s-STATION_S[stationIndex])/.08,-1,1);
+    var phase = clamp((s-STATION_S[signIndex])/.08,-1,1);
     var x = Math.round(w*(.893-.079*phase)-width);
     var y = Math.round(h*.81-height);
     var number = Math.round(width*.228);
@@ -1197,7 +1201,7 @@
     }
     g.textAlign = 'center';
     g.textBaseline = 'alphabetic';
-    label('0'+(stationIndex+1),x+number*.5,y+height*.5,number-7,Math.floor(height*.30),MONO,252);
+    label('0'+(signIndex+1),x+number*.5,y+height*.5,number-7,Math.floor(height*.30),MONO,252);
     label(place.jp,mid,y+height*.35,width-number-13,Math.floor(height*.425),SERIF,12);
     label(place.name.toUpperCase(),mid,y+height*.758,width-number-13,Math.floor(height*.218),SANS,22);
     g.restore();
@@ -1228,20 +1232,13 @@
     g.fillRect(-200, horizon - h * 0.11, w + 400, h * 0.19);
 
     drawGround(g, w, horizon, h, s);
+    // Each stop's landmark stands behind the town and slides with the land.
+    if (JP.landmarks) JP.landmarks.draw(g, w, horizon, h, s, W);
     drawTown(g, w, horizon, h, s);
-    // Move each landmark through the window on a continuous strip. Neighbouring
-    // stops can enter at the edge before their signs come level with the train.
-    for (var i=0; i<stations.length; i++) {
-      var sceneryW = Math.min(w*1.2,h*(i<3 ? 1.67 : 2.27));
-      var center = w*(.51 + (STATION_S[i]-s)*5.75);
-      var start = center - sceneryW*.65;
-      if (start>=w || start+sceneryW<=0) continue;
-      var view = JP.scenes.skyline(stations[i].id);
-      var sceneryH = sceneryW*view.height/view.width;
-      g.drawImage(view,start,h*.729-sceneryH,sceneryW,sceneryH);
-    }
     drawPlatform(g, w, h, s);
     drawPoles(g, w, horizon, h, s);
+    // The tunnel is the station change itself: portal, streaming bore, lamps, the lit exit.
+    if (JP.tunnel) JP.tunnel.draw(g, w, h, s, W, performance.now(), reducedMotion(), glass.cx);
   }
 
   function roundedRectPath(g, x, y, w, h, r) {
@@ -1697,7 +1694,9 @@
     var seal = main.h * 0.02;
     var leftGlass = glassRect(side, seal);
     var mainGlass = glassRect(main, seal);
-    glass = {left:leftGlass, main:mainGlass};
+    var ew = mainGlass.x + mainGlass.w - leftGlass.x;
+    var eh = mainGlass.h;
+    glass = {left:leftGlass, main:mainGlass, cx:(mainGlass.x + mainGlass.w*0.5 - leftGlass.x) / ew};
 
     drawWindowFrame(g, side, seal);
     drawWindowFrame(g, main, seal);
@@ -1708,8 +1707,6 @@
     clipTwoWindows(g, leftGlass, mainGlass);
     var ex = leftGlass.x;
     var ey = leftGlass.y;
-    var ew = mainGlass.x + mainGlass.w - leftGlass.x;
-    var eh = mainGlass.h;
     g.translate(ex, ey);
     drawLandscape(g, ew, eh, s);
     g.restore();
@@ -1717,10 +1714,11 @@
     g.save();
     clipTwoWindows(g, leftGlass, mainGlass);
     var reflection = g.createLinearGradient(mainGlass.x, 0, mainGlass.x + mainGlass.w, 0);
-    reflection.addColorStop(0, 'rgba(255,255,255,0.10)');
+    var refl = .25 + .75 * (JP.tunnel ? JP.tunnel.state().light : 1);
+    reflection.addColorStop(0, 'rgba(255,255,255,' + (0.10 * refl) + ')');
     reflection.addColorStop(0.24, 'rgba(255,255,255,0)');
-    reflection.addColorStop(0.78, 'rgba(255,255,255,0.025)');
-    reflection.addColorStop(1, 'rgba(255,255,255,0.10)');
+    reflection.addColorStop(0.78, 'rgba(255,255,255,' + (0.025 * refl) + ')');
+    reflection.addColorStop(1, 'rgba(255,255,255,' + (0.10 * refl) + ')');
     g.fillStyle = reflection;
     g.fillRect(leftGlass.x, leftGlass.y, ew, eh);
     drawShade(g, leftGlass);
@@ -1754,11 +1752,131 @@
     drawSeat(g, w, h);
   }
 
+  // The wall and window frames are opaque and depend only on the canvas size, so they are
+  // rasterised once per size and composited each frame. The landscape and everything in front
+  // of it are drawn live, in the original order, so the output stays pixel-identical.
+  // The layer is drawn with no translate: a translated context rounds gradient and
+  // anti-aliasing coordinates differently, which flips a few dither decisions.
+  var layerBack = null, layerState = null, layerKey = '';
+
+  function interiorGeometry(w, h) {
+    var main = { x: w * 0.19, y: h * 0.245, w: w * 0.76, h: h * 0.46 };
+    main.r = Math.min(main.h * 0.096, w * .044);
+    var side = { x: -w * 0.04, y: main.y, w: w * 0.15, h: main.h, r: main.r };
+    var seal = main.h * 0.02;
+    return { main: main, side: side, seal: seal, left: glassRect(side, seal), mainGlass: glassRect(main, seal) };
+  }
+
+  function drawSeatPlate(g, w, h) {
+    // A small seat-number plate sits in the 8%-wide column between the panes.
+    var plateX = w * 0.121;
+    var plateY = h * 0.50;
+    var plateW = w * 0.058;
+    var plateH = clamp(h*.037,15,plateW*.68);
+    g.beginPath();
+    roundedRectPath(g, plateX, plateY, plateW, plateH, Math.min(4, plateH * 0.16));
+    g.fillStyle = gray(39);
+    g.fill();
+    g.strokeStyle = gray(154);
+    g.lineWidth = 0.9;
+    g.stroke();
+    g.fillStyle = gray(224);
+    g.save();
+    g.font = 'bold '+Math.max(10,plateH*.61)+'px '+MONO;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('12A',plateX+plateW*.5,plateY+plateH*.54,plateW*.61);
+    g.restore();
+    g.fillStyle = gray(174);
+    g.fillRect(plateX + plateW * 0.10, plateY + plateH * 0.47, 1.4, 1.4);
+    g.fillRect(plateX + plateW * 0.88, plateY + plateH * 0.47, 1.4, 1.4);
+  }
+
+  function layerContext(w, h) {
+    var c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c.getContext('2d', { willReadFrequently: true });
+  }
+
+  // Style the wall and window-frame draws leave set. The single-pass code carried it into the
+  // landscape, shades, plate, rack and seat, so the cached path reapplies it before those draws.
+  function captureState(c) {
+    return {
+      fillStyle: c.fillStyle, strokeStyle: c.strokeStyle, lineWidth: c.lineWidth,
+      lineCap: c.lineCap, lineJoin: c.lineJoin, miterLimit: c.miterLimit,
+      lineDash: c.getLineDash(), lineDashOffset: c.lineDashOffset,
+      globalAlpha: c.globalAlpha, globalCompositeOperation: c.globalCompositeOperation,
+      font: c.font, textAlign: c.textAlign, textBaseline: c.textBaseline
+    };
+  }
+
+  function applyState(c, st) {
+    c.fillStyle = st.fillStyle; c.strokeStyle = st.strokeStyle; c.lineWidth = st.lineWidth;
+    c.lineCap = st.lineCap; c.lineJoin = st.lineJoin; c.miterLimit = st.miterLimit;
+    c.setLineDash(st.lineDash); c.lineDashOffset = st.lineDashOffset;
+    c.globalAlpha = st.globalAlpha; c.globalCompositeOperation = st.globalCompositeOperation;
+    c.font = st.font; c.textAlign = st.textAlign; c.textBaseline = st.textBaseline;
+  }
+
+  function buildStaticBack(w, h) {
+    var key = w + 'x' + h;
+    if (layerBack && layerKey === key) return;
+    layerKey = key;
+    var geo = interiorGeometry(w, h);
+    var back = layerContext(w, h);
+    drawWall(back, w, h);
+    drawWindowFrame(back, geo.side, geo.seal);
+    drawWindowFrame(back, geo.main, geo.seal);
+    layerBack = back;
+    layerState = captureState(back);
+  }
+
+  function drawTrainInteriorCached(g, w, h, s) {
+    var t = g.getTransform();
+    if (t.a !== 1 || t.b !== 0 || t.c !== 0 || t.d !== 1 || t.e !== 0 || t.f !== 0) {
+      // Off the pixel grid (dreamy drift): a cached layer cannot be placed exactly, so draw live.
+      drawTrainInterior(g, w, h, s);
+      return;
+    }
+    buildStaticBack(w, h);
+    var geo = interiorGeometry(w, h);
+    var L = geo.left, M = geo.mainGlass;
+    var ew = M.x + M.w - L.x;
+    glass = { left: L, main: M, cx: (M.x + M.w * 0.5 - L.x) / ew }; // cx: the tunnel arch centre
+    g.globalCompositeOperation = 'copy'; // the layer is opaque and covers the whole canvas
+    g.drawImage(layerBack.canvas, 0, 0);
+    applyState(g, layerState);
+    g.save();
+    clipTwoWindows(g, L, M);
+    g.translate(L.x, L.y);
+    drawLandscape(g, M.x + M.w - L.x, M.h, s);
+    g.restore();
+    // Same order as drawTrainInterior: reflection, shades, plate, rack, seat.
+    // The tunnel dims the glass reflection as the bore darkens (same factor as drawTrainInterior).
+    var k = .25 + .75 * (JP.tunnel ? JP.tunnel.state().light : 1);
+    var reflection = g.createLinearGradient(M.x, 0, M.x + M.w, 0);
+    reflection.addColorStop(0, 'rgba(255,255,255,' + (0.10 * k) + ')');
+    reflection.addColorStop(0.24, 'rgba(255,255,255,0)');
+    reflection.addColorStop(0.78, 'rgba(255,255,255,' + (0.025 * k) + ')');
+    reflection.addColorStop(1, 'rgba(255,255,255,' + (0.10 * k) + ')');
+    g.save();
+    clipTwoWindows(g, L, M);
+    g.fillStyle = reflection;
+    g.fillRect(L.x, L.y, M.x + M.w - L.x, M.h);
+    drawShade(g, L);
+    drawShade(g, M);
+    g.restore();
+    drawSeatPlate(g, w, h);
+    drawRack(g, w, h);
+    drawSeat(g, w, h);
+  }
+
   function drawScene(g, w, h, dx, dy) {
     var s = progress;
     g.save();
     g.translate(dx, dy);
-    drawTrainInterior(g, w, h, s);
+    drawTrainInteriorCached(g, w, h, s);
     g.restore();
   }
 
@@ -1823,10 +1941,14 @@
     g.clip('evenodd');
 
     var shower = .81 + .19*Math.sin(progress*Math.PI);
+    // The glass reflects the daylight outside: inside the bore there is little to reflect,
+    // so the lightening haze and highlights follow the tunnel light.
+    var lit = JP.tunnel ? JP.tunnel.state().light : 1;
+    var litHaze = .35 + .65*lit;
     var haze = g.createLinearGradient(0,win.y,0,win.y+h);
     haze.addColorStop(0,'rgba(36,36,36,' + shower*.40 + ')');
-    haze.addColorStop(.58,'rgba(135,135,135,'+shower*.17+')');
-    haze.addColorStop(1,'rgba(229,229,229,'+shower*.18+')');
+    haze.addColorStop(.58,'rgba(135,135,135,'+shower*.17*litHaze+')');
+    haze.addColorStop(1,'rgba(229,229,229,'+shower*.18*litHaze+')');
     g.fillStyle = haze;
     g.fillRect(0,win.y,W,h);
     var wind = .34 + .072*Math.sin(weatherTime*1.2)+clamp(vel*.00007,-.26,.42);
@@ -1927,12 +2049,18 @@
     if (filterId !== 'dither') {
       dry.putImageData(JP.crystal.filterImage(dry.getImageData(0,0,W,H),filterId),0,0);
     }
-    // Leave the station lettering sharp even under the two soft print filters.
+    // Leave the station lettering sharp even under the two soft print filters. The board
+    // dims with the tunnel light so it never shows over the bore or through the fade.
+    var signNow = performance.now();
+    if (pendingSign >= 0 && signNow >= signSwapAt) { signIndex = pendingSign; pendingSign = -1; }
+    var signA = JP.tunnel ? JP.tunnel.signAlpha(progress, signNow) : 1;
     dry.save();
     dry.translate(dx,dy);
     clipTwoWindows(dry,glass.left,glass.main);
     dry.translate(glass.left.x,glass.left.y);
+    dry.globalAlpha = Math.max(0, Math.min(1, signA));
     drawStationSigns(dry,glass.main.x+glass.main.w-glass.left.x,glass.main.h,progress);
+    dry.globalAlpha = 1;
     dry.restore();
     glass.dx = dx;
     glass.dy = dy;
@@ -1956,10 +2084,29 @@
     if (p >= .985) return;
     var position = clamp((p-STATION_S[0])/(STATION_S[stations.length-1]-STATION_S[0]),0,1);
     rail.style.setProperty('--journey',position*100+'%');
-    stationIndex = Math.round(position*(stations.length-1));
+    var next = Math.round(position*(stations.length-1));
+    if (next !== stationIndex) {
+      stationIndex = next;
+      onStationChanged();
+    }
     var id = stations[stationIndex].id;
     markStop(stationIndex);
     if (JP.state.prefecture !== id) JP.setPrefecture(id);
+  }
+
+  // A stop change is the tunnel's business: in motion the swap happens inside the bore,
+  // under reduced motion it waits for the darkest point of the plain 400 ms fade.
+  function onStationChanged() {
+    var now = performance.now();
+    var fadeMs = JP.tunnel ? JP.tunnel.FADE_MS : 400;
+    if (JP.tunnel) JP.tunnel.onChange(now, reducedMotion());
+    if (reducedMotion()) {
+      pendingSign = stationIndex;
+      signSwapAt = now + fadeMs * 0.5;
+    } else {
+      signIndex = stationIndex;
+      pendingSign = -1;
+    }
   }
 
   function updateStrap() {
@@ -1999,13 +2146,16 @@
     var drift = filterId === 'dreamy' && !reducedMotion() && progress < .985;
     var shower = raining && !reducedMotion() && progress < .985;
     var now = performance.now();
-    if (dirty || (drift && now-lastRender > 420)) {
+    // The lamps and the brightening run on the clock, so the window keeps rendering
+    // while the tunnel is on screen or its light is still settling.
+    var tunnelLive = !!(JP.tunnel && JP.tunnel.live(progress, now, reducedMotion()));
+    if (dirty || (drift && now-lastRender > 420) || (tunnelLive && now-lastRender > 40)) {
       render();
       dirty = false;
     } else if (swing || (shower && now-lastWet >= 29)) {
       renderGlass(now,swing);
     }
-    if (drift || shower || vel || strapDeg) schedule();
+    if (drift || shower || vel || strapDeg || tunnelLive) schedule();
   }
 
   function onScroll() {
@@ -2042,7 +2192,10 @@
       window.scrollTo({top:scrollForProgress(STATION_S[i]),behavior:'instant'});
       onScroll();
     } else {
-      stationIndex = i;
+      if (i !== stationIndex) {
+        stationIndex = i;
+        onStationChanged();
+      }
       markStop(i);
       rail.style.setProperty('--journey',i*100/(stations.length-1)+'%');
       dirty = true;
@@ -2059,6 +2212,37 @@
   });
   window.addEventListener('scroll',onScroll,{passive:true});
   window.addEventListener('resize',onResize,{passive:true});
+
+  /* ---------------------------------------------------------------- sideways input
+     A sideways trackpad swipe or a horizontal touch/pen drag moves the journey exactly like a
+     vertical scroll. Content moving left is forward, right is back. A full-width move covers the
+     whole route at any screen height. Vertical gestures stay native. */
+  function journeyPxPerX() {
+    return Math.max(1, track.offsetHeight - mount.offsetHeight) / Math.max(1, window.innerWidth);
+  }
+  track.addEventListener('wheel', function (e) {
+    if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;     // pinch, or a vertical gesture
+    e.preventDefault();
+    var px = e.deltaX * (e.deltaMode === 1 ? 16 : (e.deltaMode === 2 ? window.innerHeight : 1));
+    window.scrollBy({ top: px * journeyPxPerX(), left: 0, behavior: 'instant' });
+  }, { passive: false });
+
+  var drag = null;
+  mount.style.touchAction = 'pan-y pinch-zoom';
+  mount.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse') return;
+    drag = { id: e.pointerId, x: e.clientX };
+    try { mount.setPointerCapture(e.pointerId); } catch (err) { /* capture is best effort */ }
+  });
+  mount.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x;
+    drag.x = e.clientX;
+    if (dx) window.scrollBy({ top: -dx * journeyPxPerX(), left: 0, behavior: 'instant' });
+  });
+  function endDrag(e) { if (drag && e.pointerId === drag.id) drag = null; }
+  mount.addEventListener('pointerup', endDrag);
+  mount.addEventListener('pointercancel', endDrag);
 
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) {
