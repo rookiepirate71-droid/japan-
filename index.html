@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Ride a dithered train through Japan. Choose an ink, watch the seasons turn and make a postcard of your favourite stop.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f2e9d8'/%3E%3Cpath d='M4 11 Q16 6 28 11 L27 14 Q16 10 5 14 Z' fill='%232b2420'/%3E%3Crect x='9' y='14' width='3' height='14' fill='%232b2420'/%3E%3Crect x='20' y='14' width='3' height='14' fill='%232b2420'/%3E%3Crect x='6' y='17' width='20' height='3' fill='%232b2420'/%3E%3C/svg%3E">
+<title>日本 — The Tourist Line</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/grain.css">
+</head>
+<body>
+<div id="app" data-palette="sumi">
+  <div class="grain" aria-hidden="true"></div>
+  <div id="slate" aria-hidden="true"><div class="slate-card"><span class="slate-no"></span><span class="slate-label"></span></div></div>
+  <main id="main">
+  <section id="hero-track" class="track">
+    <div id="mount-hero" class="sticky-stage"></div>
+  </section>
+  <section id="mount-palette" class="panel">
+    <div class="core-palette">
+      <h2 class="core-h2">Choose your ink</h2>
+      <p class="core-intro">Choose one of six inks or six crystals. Its colours and pattern travel with you from the train window to your postcard.</p>
+      <div role="radiogroup" aria-label="Colourway" class="core-swatches">
+        <button type="button" role="radio" aria-checked="true" data-palette="sumi" data-kind="ink" class="core-swatch" aria-label="Sumi ink, 墨">
+          <span class="core-swatch-stripes" aria-hidden="true"><i style="background:#f2e9d8"></i><i style="background:#c9b99a"></i><i style="background:#7a6a52"></i><i style="background:#2b2420"></i></span>
+          <span class="core-swatch-kanji" aria-hidden="true">墨</span>
+          <span class="core-swatch-name">Sumi</span>
+        </button>
+        <button type="button" role="radio" aria-checked="false" data-palette="beni" data-kind="ink" class="core-swatch" aria-label="Beni ink, 紅">
+          <span class="core-swatch-stripes" aria-hidden="true"><i style="background:#f8ece6"></i><i style="background:#e6a394"></i><i style="background:#b04a48"></i><i style="background:#3a1f24"></i></span>
+          <span class="core-swatch-kanji" aria-hidden="true">紅</span>
+          <span class="core-swatch-name">Beni</span>
+        </button>
+        <button type="button" role="radio" aria-checked="false" data-palette="asagi" data-kind="ink" class="core-swatch" aria-label="Asagi ink, 浅葱">
+          <span class="core-swatch-stripes" aria-hidden="true"><i style="background:#e9f1f5"></i><i style="background:#a9c9d9"></i><i style="background:#4b7a99"></i><i style="background:#1b2b3b"></i></span>
+          <span class="core-swatch-kanji" aria-hidden="true">浅葱</span>
+          <span class="core-swatch-name">Asagi</span>
+        </button>
+        <button type="button" role="radio" aria-checked="false" data-palette="matcha" data-kind="ink" class="core-swatch" aria-label="Matcha ink, 抹茶">
+          <span class="core-swatch-stripes" aria-hidden="true"><i style="background:#eff3e2"></i><i style="background:#b9cd8c"></i><i style="background:#5b7b3b"></i><i style="background:#1f2a18"></i></span>
+          <span class="core-swatch-kanji" aria-hidden="true">抹茶</span>
+          <span class="core-swatch-name">Matcha</span>
+        </button>
+        <button type="button" role="radio" aria-checked="false" data-palette="yugure" data-kind="ink" class="core-swatch" aria-label="Yūgure ink, 夕暮れ">
+          <span class="core-swatch-stripes" aria-hidden="true"><i style="background:#f6d9b9"></i><i style="background:#d99262"></i><i style="background:#7b3b4b"></i><i style="background:#20141f"></i></span>
+          <span class="core-swatch-kanji" aria-hidden="true" lang="ja">夕暮れ</span>
+          <span class="core-swatch-name">Yūgure</span>
+        </button>
+        <button type="button" role="radio" aria-checked="false" data-palette="yuki" data-kind="ink" class="core-swatch" aria-label="Yuki ink, 雪">
+          <span class="core-swatch-stripes" aria-hidden="true"><i style="background:#f4f6fb"></i><i style="background:#c3cbe3"></i><i style="background:#5a6390"></i><i style="background:#171a2e"></i></span>
+          <span class="core-swatch-kanji" aria-hidden="true">雪</span>
+          <span class="core-swatch-name">Yuki</span>
+        </button>
+        <button type="button" role="radio" aria-checked="false" data-palette="shu" data-kind="crystal" class="core-swatch" aria-label="Cinnabar crystal, 朱, mercury sulfide">
+          <span class="core-swatch-stripes" aria-hidden="true"><i style="background:#f8ebe4"></i><i style="background:#e39a86"></i><i style="background:#b3301f"></i><i style="background:#3a1410"></i></span>
+          <span class="core-swatch-kanji" aria-hidden="true">朱</span>
+          <span class="core-swatch-name">Cinnabar</span>
+          <span class="core-swatch-formula" aria-hidden="true">HgS</span>
+        </button>
+        <button type="button" role="radio" aria-checked="false" data-palette="gunjo" data-kind="crystal" class="core-swatch" aria-label="Azurite crystal, 群青, copper carbonate hydroxide">
+          <span class="core-swatch-stripes" aria-hidden="true"><i style="background:#e9eef6"></i><i style="background:#7f9fc6"></i><i style="background:#2b4a8a"></i><i style="background:#0e1830"></i></span>
+          <span class="core-swatch-kanji" aria-hidden="true">群青</span>
+          <span class="core-swatch-name">Azurite</span>
+          <span class="core-swatch-formula" aria-hidden="true">Cu₃(CO₃)₂(OH)₂</span>
+        </button>
+        <button type="button" role="radio" aria-checked="false" data-palette="rokusho" data-kind="crystal" class="core-swatch" aria-label="Malachite crystal, 緑青, copper carbonate hydroxide">
+          <span class="core-swatch-stripes" aria-hidden="true"><i style="background:#eaf3ec"></i><i style="background:#8cc3a4"></i><i style="background:#1f7a5a"></i><i style="background:#0a2e22"></i></span>
+          <span class="core-swatch-kanji" aria-hidden="true">緑青</span>
+          <span class="core-swatch-name">Malachite</span>
+          <span class="core-swatch-formula" aria-hidden="true">Cu₂CO₃(OH)₂</span>
+        </button>
+        <button type="button" role="radio" aria-checked="false" data-palette="io" data-kind="crystal" class="core-swatch" aria-label="Native sulfur crystal, 硫黄, orthorhombic S₈">
+          <span class="core-swatch-stripes" aria-hidden="true"><i style="background:#faf5dc"></i><i style="background:#ecd45a"></i><i style="background:#a88510"></i><i style="background:#3a2d06"></i></span>
+          <span class="core-swatch-kanji" aria-hidden="true">硫黄</span>
+          <span class="core-swatch-name">Sulfur</span>
+          <span class="core-swatch-formula" aria-hidden="true">S₈</span>
+        </button>
+        <button type="button" role="radio" aria-checked="false" data-palette="paracetamol" data-kind="crystal" class="core-swatch" aria-label="Paracetamol crystal, crossed polarizers">
+          <span class="core-swatch-stripes" aria-hidden="true"><i style="background:#f3f1f6"></i><i style="background:#a9c9a4"></i><i style="background:#6d4b8f"></i><i style="background:#1a161e"></i></span>
+          <span class="core-swatch-kanji" aria-hidden="true">C₈H₉NO₂</span>
+          <span class="core-swatch-name">Paracetamol</span>
+        </button>
+        <button type="button" role="radio" aria-checked="false" data-palette="caffeine" data-kind="crystal" class="core-swatch" aria-label="Caffeine crystal, crossed polarizers">
+          <span class="core-swatch-stripes" aria-hidden="true"><i style="background:#f8f2dd"></i><i style="background:#a7c0d8"></i><i style="background:#9a6b3a"></i><i style="background:#201b24"></i></span>
+          <span class="core-swatch-kanji" aria-hidden="true">C₈H₁₀N₄O₂</span>
+          <span class="core-swatch-name">Caffeine</span>
+        </button>
+      </div>
+      <p class="core-palette-note" id="core-palette-note" aria-live="polite"></p>
+    </div>
+  </section>
+  <section id="mount-prefectures" class="panel"></section>
+  <section id="mount-torii" class="panel"></section>
+  <section id="mount-seasons" class="panel"></section>
+  <section id="mount-postcard" class="panel"></section>
+  </main>
+  <footer id="mount-footer">
+    <div class="core-footer-inner">
+      <p class="core-signoff">「また、あいましょう」</p>
+      <p>See you again.</p>
+      <p id="core-summary" class="core-summary">Your line · Sumi ink · 東京 Tokyo · April · Spring (春) · 0 of 6 manhole stamps</p>
+      <p class="core-credit">Every image on this page is drawn in your browser at the moment you look at it. No photographs, no files — except one traced outline of Mount Fuji, taken from “View of Mount Fuji from Ōwakudani 20211202” by Suicasmo (CC BY-SA 4.0, Wikimedia Commons).</p>
+    </div>
+  </footer>
+</div>
+<script src="js/core.js" defer></script>
+<script src="js/crystal.js" defer></script>
+<script src="js/fuji-data.js" defer></script>
+<script src="js/prefectures.js" defer></script>
+<script src="js/torii.js" defer></script>
+<script src="js/seasons.js" defer></script>
+<script src="js/hero.js" defer></script>
+<script src="js/postcard.js" defer></script>
+<script src="js/scrollbar.js" defer></script>
+</body>
+</html>

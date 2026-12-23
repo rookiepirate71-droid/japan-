@@ -1,0 +1,627 @@
+/* 日本 — The Tourist Line · core shell: reset, type, layout, slate, palette instrument, footer. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: auto;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+:root {
+  --c0: #f2e9d8;
+  --c1: #c9b99a;
+  --c2: #7a6a52;
+  --c3: #2b2420;
+  --paper: #f2e9d8;
+  --ink: #2b2420;
+}
+
+h1, h2, h3, h4 {
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", Georgia, serif;
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 0 0 0.4em;
+}
+
+h1 { font-size: clamp(34px, 7vw, 84px); }
+h2 { font-size: clamp(30px, 5.2vw, 64px); }
+h3 { font-size: clamp(22px, 3.4vw, 40px); }
+
+p { margin: 0 0 1em; }
+
+.mono,
+.core-kicker,
+label {
+  font-family: "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.core-h2 {
+  font-size: clamp(40px, 7vw, 72px);
+  margin: 0 0 0.35em;
+}
+
+.core-kicker {
+  margin: 0 0 0.75em;
+  color: var(--ink);
+}
+
+.track { height: 320vh; position: relative; }
+
+.sticky-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.panel {
+  position: relative;
+  padding: clamp(56px, 9vw, 120px) clamp(20px, 6vw, 96px);
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+/* Avoid moiré when a four-pixel pattern is reduced to two screen pixels. */
+@media (max-resolution: 1.3dppx) {
+  #app .torii-model, #app .season-canvas, #app .pref-canvas, #app .crystal-sample { image-rendering: auto; }
+}
+
+/* Studio slate: a quiet bottom bar that eases in and out. Never a full-screen flash —
+   a hard cut in film language without the strobe (WCAG 2.3.1). */
+#slate {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  background: var(--ink);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(100%);
+  transition: transform 240ms ease-out, opacity 240ms ease-out, visibility 0s linear 240ms;
+  z-index: 80;
+  pointer-events: none;
+}
+#slate.is-on {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition: transform 240ms ease-out, opacity 240ms ease-out;
+}
+
+.slate-card {
+  border-top: 3px solid var(--paper);
+  padding: 12px 28px 16px;
+  color: var(--paper);
+  font-family: "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  text-align: center;
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  max-width: min(94vw, 760px);
+}
+
+.slate-no {
+  display: block;
+  font-size: clamp(16px, 2.4vw, 24px);
+  line-height: 1;
+  letter-spacing: 0.08em;
+}
+
+.slate-label {
+  display: block;
+  font-size: clamp(12px, 1.6vw, 16px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+#slate.is-on { opacity: 1; visibility: visible; }
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+::selection { background: var(--ink); color: var(--paper); }
+
+/* palette instrument */
+#mount-palette { isolation: isolate; overflow: hidden; }
+.crystal-bg {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: .38;
+  mask-image: linear-gradient(100deg, #000, #0003 15%, #0002 65%, #000);
+}
+.core-palette { position: relative; z-index: 1; max-width: 1160px; margin: auto; }
+.core-intro { max-width: 62ch; margin: 0 0 clamp(24px, 4vw, 40px); }
+.core-swatches {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.core-swatch {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto 28px;
+  gap: 0 4px;
+  padding: 8px;
+  min-width: 0;
+  align-items: center;
+  text-align: left;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  background: var(--paper);
+}
+.core-swatch[aria-checked="true"] { background: var(--ink); color: var(--paper); }
+.core-swatch:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+.crystal-sample, .core-swatch-stripes { grid-column: 1 / -1; }
+.crystal-sample { border: 1px solid currentColor; border-bottom: none; }
+.core-swatch-stripes {
+  display: flex;
+  height: 12px;
+  margin-bottom: 5px;
+  overflow: hidden;
+  border: 1px solid currentColor;
+}
+.core-swatch-stripes i { flex: 1 1 25%; display: block; }
+.core-swatch-kanji {
+  grid-column: 2;
+  grid-row: 3;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", Georgia, serif;
+  font-size: 18px;
+  line-height: 1;
+}
+.core-swatch[data-palette="paracetamol"] .core-swatch-kanji,
+.core-swatch[data-palette="caffeine"] .core-swatch-kanji {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  font-family: "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  font-size: 11px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.core-swatch-formula {
+  grid-column: 1 / -1;
+  font-family: "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  font-size: 11px;
+  letter-spacing: 0;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+.core-swatch { max-width: 100%; overflow-wrap: anywhere; }
+.core-swatch-name {
+  grid-column: 1;
+  grid-row: 3;
+  font-family: "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.core-palette-note { min-height: 5.5em; padding-top: 16px; }
+#mount-palette .core-palette-note { max-width: 92ch !important; }
+@media (max-width: 1000px) {
+  .core-swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .core-swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .core-swatch { padding: 6px; }
+  .core-palette-note { min-height: 8.5em; }
+}
+
+.core-palette { display: grid; grid-template-columns: minmax(0,1fr) minmax(270px,30%); column-gap: 28px; }
+.core-h2, .core-intro { grid-column: 1; }
+.core-swatches,.core-palette-note { grid-column: 1 / -1; }
+.crystal-filters { grid-area: 1 / 2 / 3 / 3; display: flex; align-self: center; margin: 0 0 20px; padding: 0; border: 0; min-width: 0; }
+.crystal-filters legend { font: 12px/1.5 Consolas,monospace; text-transform: uppercase; letter-spacing: .08em; padding: 0 0 6px; }
+.crystal-filter { flex: 1; position: relative; cursor: pointer; }
+.crystal-filter input { position: absolute; opacity: 0; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.crystal-filter span {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ink);
+}
+.crystal-filter + .crystal-filter span { border-left: 0; }
+.crystal-filter:hover span { background: var(--c1); }
+.crystal-filter input:checked + span { background: var(--ink); color: var(--paper); }
+.crystal-filter input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 720px) {
+  .core-palette { display: block; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .crystal-drift .crystal-bg { animation: crystal-drift 8s ease-in-out infinite; }
+  @keyframes crystal-drift {
+    0%, 100% { transform: scale(1.04) translate(-1%, 0); }
+    25% { transform: scale(1.04) translate(0, -1%); }
+    50% { transform: scale(1.04) translate(1%, 0); }
+    75% { transform: scale(1.04) translate(0, 1%); }
+  }
+}
+
+/* Myōjin torii */
+#mount-torii { padding: 0; }
+.torii-track { height: 250vh; }
+.torii-stage {
+  position: sticky; top: 0; height: 100vh; height: 100svh;
+  display: grid; align-items: center; padding-inline: clamp(28px,6vw,96px);
+}
+.torii-sheet {
+  position: relative; width: min(100%, 1280px); margin: auto;
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 31vw, 380px);
+  column-gap: clamp(26px, 6vw, 88px); align-items: center;
+}
+.torii-head { grid-column: 1; }
+.torii-art {
+  position: relative;
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 18%, transparent) .65px,transparent .95px);
+  background-size: 20px 20px;
+  border-block: 1px solid var(--ink);
+}
+.torii-model {
+  display: block; margin: auto; width: min(100%,calc((100svh - 210px) * 1.09));
+  cursor: grab; touch-action: pan-y; mix-blend-mode: darken;
+}
+.torii-model:active { cursor: grabbing; }
+.torii-panel { grid-area: 1 / 2 / 4 / 3; }
+.torii-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.torii-row {
+  display: grid; align-items: center; width: 100%;
+  grid-template-columns: 46px 1fr auto;
+  column-gap: 12px; text-align: left; font-size: 14px;
+  min-height: clamp(46px,7svh,68px); padding-inline: 8px;
+  border-bottom: 1px solid var(--ink);
+}
+.torii-row span:first-child { font-size: 20px; white-space: nowrap; }
+.torii-row span:nth-child(2), .torii-tools button {
+  font: 12px/1.2 "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+.torii-row[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.torii-row.torii-hover { background: var(--c1); color: var(--ink); }
+.torii-detail { min-height: 6em; font-size: 15px; line-height: 1.5; margin: 20px 0 0; }
+.torii-tools { display: flex; align-items: stretch; margin-top: 14px; }
+.torii-tools button { min-height: 44px; min-width: 44px; border: 1px solid var(--ink); }
+.torii-tools .torii-toggle { margin-left: auto; background: var(--ink) !important; color: var(--paper) !important; }
+.torii-tools .torii-toggle:hover { background: var(--paper) !important; color: var(--ink) !important; }
+.torii-tools .torii-reset { border-inline: 0; padding: 0 14px; }
+.torii-tools .torii-left,.torii-tools .torii-right { font: 23px/1 system-ui,sans-serif; }
+.torii-tools button:hover { background: var(--ink); color: var(--paper); }
+.torii-leader { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+.torii-leader path { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+.torii-leader circle { stroke: var(--ink); stroke-width: 2; fill: var(--paper); }
+@media (max-width: 820px), (max-height: 639px) {
+  .torii-stage { position: static; height: auto; padding: 36px clamp(16px,5vw,52px); }
+  .torii-track { height: auto; }
+  .torii-sheet { display: block; max-width: 620px; }
+  .torii-panel { margin-top: 22px; }
+  .torii-model { width: min(100%,540px); }
+  .torii-detail { min-height: auto; }
+  .torii-tools .torii-reset { padding: 0 7px; }
+}
+@media (max-width: 395px) {
+  .torii-tools .torii-reset { font-size: 11px; padding-inline: 5px; }
+  .torii-tools .torii-toggle { font-size: 11px !important; padding-inline: 8px !important; }
+  .torii-row { column-gap: 8px; padding-inline: 4px; }
+}
+@media (max-width: 340px) {
+  .torii-tools { flex-wrap: wrap; }
+  .torii-tools .torii-toggle { flex: 1 0 100%; margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .torii-track { height: auto; }
+}
+
+/* The month dial is a single, keyboard-operable range. */
+#app #mount-seasons { padding-block: clamp(42px,6vw,86px) !important; }
+.season-block { max-width: 1280px; margin: auto; }
+.season-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.season-station { display: flex; align-items: center; gap: 14px; }
+.season-station select {
+  appearance: auto; border-radius: 0; min-height: 44px; padding: 6px 12px;
+  border: 1px solid var(--ink); background: var(--paper); color: var(--ink);
+  font: 14px/1.2 system-ui, sans-serif;
+}
+.season-layout { display: grid; grid-template-columns: minmax(0,2.5fr) minmax(303px,1fr); gap: clamp(28px,4vw,60px); align-items: center; }
+.season-picture { margin: 0; min-width: 0; }
+.season-shake { width: 100%; display: block; padding: 0; border: 1px solid var(--ink); }
+.season-caption {
+  padding-top: 14px; margin: 0;
+  font: italic clamp(17px,1.55vw,21px)/1.3 Georgia,"Yu Mincho",serif;
+}
+.season-side { min-width: 0; }
+.season-side .season-lede { text-align: center; text-wrap: balance; }
+.season-dial {
+  position: relative; width: min(100%,334px); aspect-ratio: 1;
+  margin: 18px auto 24px; border: 1px solid var(--ink); border-radius: 50%;
+  user-select: none; touch-action: none; cursor: grab;
+}
+.season-dial:active { cursor: grabbing; }
+.season-dial:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 4px; }
+.season-range { position: absolute; width: 100%; height: 100%; inset: 0; opacity: 0; pointer-events: none; margin: 0; }
+.season-ticks { position: absolute; inset: 0; }
+.season-ticks::after {
+  content: ""; position: absolute; inset: 12%; border-radius: 50%;
+  background: repeating-conic-gradient(var(--ink) 0deg .55deg, transparent .55deg 6deg);
+  mask: radial-gradient(circle,transparent 62%, #000 62.5%);
+}
+.season-month,.season-months {
+  font: 12px/1.3 Consolas,"Courier New",monospace; letter-spacing: .05em; text-transform: uppercase;
+}
+.season-month { position: absolute; transform: translate(-50%,-50%); padding: 2px 4px; }
+.season-current { color: var(--paper); background: var(--ink); }
+.season-hand { position: absolute; inset: 12%; border-radius: 50%; border: 1px solid var(--ink); }
+.season-hand::before {
+  content: ""; position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
+  width: 11px; height: 25px; background: var(--ink); clip-path: polygon(0 0,100% 0,50% 100%);
+}
+.season-readout { position: absolute; inset: 22%; display: grid; align-content: center; justify-items: center; }
+.season-kanji { font-size: clamp(46px,5.3vw,72px); line-height: 1.15; }
+.season-name { font: clamp(25px,2.4vw,34px)/1.25 Georgia,serif; }
+.season-months { margin-top: 7px; }
+.season-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.season-actions button { flex: 1 1 auto; }
+.season-save { min-height: 44px; background: var(--ink); color: var(--paper); padding: 10px 12px; font: 12px/1 Consolas,monospace; letter-spacing: .07em; text-transform: uppercase; }
+.season-save:hover { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 920px) {
+  .season-layout { grid-template-columns: 1fr; gap: 18px; }
+  .season-side { display: grid; grid-template-columns: minmax(215px,1fr) 1fr; align-items: center; gap: 0 24px; }
+  .season-dial { grid-column: 1; grid-row: 1 / 3; width: min(100%,268px); margin: 0 auto; }
+  .season-side .season-lede { grid-column: 2; align-self: end; }
+  .season-actions { align-self: start; }
+}
+@media (max-width: 570px) {
+  .season-head { flex-wrap: wrap; gap: 0; margin-bottom: 12px; }
+  .season-station { width: 100%; justify-content: space-between; }
+  .season-side { display: flex; flex-direction: column; }
+  .season-side .season-lede { font-size: 14px !important; text-align: left; }
+  .season-dial { max-width: 254px; }
+  .season-actions { width: 100%; margin-top: 16px; }
+  .season-month { font-size: 11px; padding: 1px 3px; }
+  .season-months { font-size: 11px; }
+}
+
+/* The same two canvas faces are used for the preview and the downloaded prints. */
+#app #mount-postcard { padding-block: clamp(36px, 5vw, 76px) clamp(54px, 7vw, 98px) !important; }
+#mount-postcard .post-block { scroll-margin-top: clamp(16px, 3svh, 36px); max-width: 1220px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+#mount-postcard .post-block > * { margin-top: 0; margin-bottom: 0; }
+#mount-postcard .post-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px 24px; flex-wrap: wrap; }
+#mount-postcard .post-headline { min-width: 0; }
+#mount-postcard .post-head .post-kicker { margin-bottom: 8px !important; }
+#mount-postcard .post-h2 { margin: 0 !important; }
+#mount-postcard .post-return {
+  flex: none; min-height: 44px; padding: 6px 10px; margin: 0 0 2px;
+  color: var(--ink); background: var(--paper);
+  font: 12px/1.4 "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  letter-spacing: .08em; text-transform: uppercase;
+  text-decoration: underline; text-underline-offset: 4px;
+}
+#mount-postcard .post-return:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
+.post-layout { display: grid; grid-template-columns: minmax(0,2fr) minmax(304px,1fr); gap: clamp(24px,4vw,62px); align-items: center; }
+.post-print { display: grid; gap: 18px; min-width: 0; }
+.post-card { perspective: 2000px; width: 100%; display: block; padding: 0; }
+.post-flipper {
+  display: grid; transform-style: preserve-3d; transition: transform .64s cubic-bezier(.3,.06,.14,1);
+  box-shadow: 1px 3px 0 var(--c1), 0 8px 18px color-mix(in srgb,var(--ink) 16%,transparent);
+}
+.post-card canvas {
+  grid-area: 1 / 1; width: 100%; min-width: 0; height: auto; image-rendering: auto;
+  background: var(--paper); outline: 1px solid var(--ink); backface-visibility: hidden;
+}
+.post-card.is-back .post-flipper, .post-back { transform: rotateY(180deg); }
+.post-manhole:not([aria-disabled="true"]):hover canvas { transform: rotate(-12deg); }
+#mount-postcard .post-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; min-width: 0; }
+#mount-postcard .post-caption {
+  margin: 0; min-width: 0;
+  font: 11px/1.5 "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+#mount-postcard .post-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
+#mount-postcard .post-status { margin: 0 !important; min-height: 1.5em; }
+#mount-postcard .post-sheet {
+  --post-slot: 112px;
+  display: flex; flex-direction: column; gap: 24px; padding: 24px;
+  border: 1.5px dashed color-mix(in srgb, var(--ink) 55%, transparent);
+  background-color: color-mix(in srgb, var(--paper) 93%, var(--ink));
+  background-image: conic-gradient(color-mix(in srgb, var(--ink) 7%, transparent) 25%, transparent 0 50%, color-mix(in srgb, var(--ink) 7%, transparent) 0 75%, transparent 0);
+  background-size: 4px 4px;
+}
+#mount-postcard .post-sheet.is-complete { border-style: solid; border-color: var(--ink); }
+#mount-postcard .post-sheet .post-kicker { margin: 0 0 8px !important; }
+#mount-postcard .post-sheet .post-lede { margin: 0 !important; }
+#mount-postcard .post-sheet-head { min-width: 0; }
+#mount-postcard .post-slots {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 24px 8px; justify-items: center; align-items: start;
+}
+#mount-postcard .post-slot { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+#mount-postcard .post-slot-disc {
+  width: var(--post-slot); height: var(--post-slot); border-radius: 50%;
+  display: grid; place-items: center; flex: none; color: var(--ink);
+}
+#mount-postcard .post-slot:not(.is-found) .post-slot-disc { border: 2px dashed color-mix(in srgb, var(--ink) 45%, transparent); }
+#mount-postcard .post-slot-q { font: 400 26px/1 Georgia, "Yu Mincho", serif; opacity: .5; }
+#mount-postcard .post-slot.is-found .post-slot-disc { background: var(--paper); }
+#mount-postcard .post-slot-disc canvas { width: 100%; height: 100%; border-radius: 50%; image-rendering: auto; }
+#mount-postcard .post-slot-kanji {
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", Georgia, serif;
+  font-size: 16px; line-height: 1.25; color: var(--ink);
+}
+#mount-postcard .post-slot:not(.is-found) .post-slot-kanji { opacity: .68; }
+@keyframes post-press { from { transform: scale(1.15); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+#mount-postcard .post-slot.is-pressed .post-slot-disc { animation: post-press 320ms cubic-bezier(.2,.7,.2,1) both; }
+#mount-postcard .post-sheet-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; min-width: 0; }
+#mount-postcard .post-progress { flex: 1 1 auto; }
+#mount-postcard .post-manhole {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 12px; width: auto; max-width: 100%;
+  margin: 0 0 0 auto; padding: 5px 16px 5px 6px; min-height: 48px;
+  border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); text-align: left;
+  font: 12px/1.3 "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+#mount-postcard .post-manhole:hover:not([aria-disabled="true"]) { background: var(--ink); color: var(--paper); }
+#mount-postcard .post-manhole[aria-disabled="true"] { cursor: default; }
+#mount-postcard .post-manhole canvas {
+  width: 52px; height: 52px; flex: none; border-radius: 50%;
+  background: var(--paper); image-rendering: auto; transition: transform .26s ease-out;
+}
+#mount-postcard .post-manhole-text { min-width: 0; }
+#mount-postcard .post-write { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+#mount-postcard .post-write .post-kicker { margin: 0 0 8px !important; }
+#mount-postcard .post-write .post-lede { margin: 0 !important; }
+#mount-postcard .post-write-fields { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+#mount-postcard .post-address { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+#mount-postcard .post-write label { font-size: 12px; min-width: 0; }
+#mount-postcard .post-write input, #mount-postcard .post-write textarea {
+  display: block; width: 100%; border: 1px solid var(--ink); padding: 9px 11px;
+  background: var(--paper); color: var(--ink); border-radius: 0; margin-top: 5px;
+  font: 17px/1.4 Georgia, "Yu Mincho", serif;
+}
+#mount-postcard .post-write input { min-height: 44px; }
+#mount-postcard .post-write textarea { resize: vertical; min-height: 154px; }
+#mount-postcard .post-write input::placeholder { color: var(--ink); opacity: .68; }
+#mount-postcard .post-letter { margin: 0; }
+#mount-postcard .post-count { float: right; }
+#mount-postcard #post-warning { margin: 0; color: var(--ink); font-size: 14px; }
+#mount-postcard #post-warning:empty { display: none; }
+#mount-postcard .post-download:disabled { opacity: .55; cursor: not-allowed !important; }
+#mount-postcard .post-download:disabled:hover { outline: none !important; }
+@media (max-width: 879px) {
+  #mount-postcard .post-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 940px) {
+  .post-layout { grid-template-columns: 1fr; }
+  #mount-postcard .post-write { gap: 12px; border-top: 1px solid var(--ink); padding-top: 20px; }
+  #mount-postcard .post-write textarea { min-height: 106px; }
+}
+@media (max-width: 560px) {
+  #mount-postcard .post-sheet { --post-slot: clamp(68px, 23vw, 112px); padding: 16px; gap: 20px; }
+  #mount-postcard .post-head { display: block; position: relative; }
+  #mount-postcard .post-head .post-kicker { padding-right: 112px; min-height: 26px; }
+  #mount-postcard .post-head .post-kicker span { white-space: nowrap; }
+  #mount-postcard .post-return {
+    position: absolute; top: 0; right: 0; margin: 0; padding: 4px 0;
+    min-height: 32px; font-size: 11px; letter-spacing: .04em; background: transparent;
+  }
+  #mount-postcard .post-return:hover { background: var(--ink); color: var(--paper); padding-inline: 6px; margin-right: -6px; }
+  #mount-postcard .post-buttons { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  #mount-postcard .post-buttons .post-download { grid-column: 1 / -1; }
+  #mount-postcard .post-caption { order: 2; flex: 1 1 100%; letter-spacing: .02em; text-wrap: balance; }
+  #mount-postcard .post-sheet-foot { gap: 16px 12px; }
+  #mount-postcard .post-manhole { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #mount-postcard .post-slot.is-pressed .post-slot-disc { animation: none; }
+  .post-flipper, #mount-postcard .post-manhole canvas { transition: none; }
+}
+
+/* footer */
+#mount-footer { background: var(--ink); color: var(--paper); }
+#mount-footer .core-footer-inner {
+  display: grid;
+  gap: 10px;
+  padding: clamp(40px, 8vw, 96px) clamp(20px, 6vw, 96px);}
+#mount-footer p { margin: 0; max-width: 62ch; color: inherit; }
+.core-signoff {
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", Georgia, serif;
+  font-size: clamp(28px, 5vw, 56px);
+  line-height: 1.2;
+}
+.core-summary {
+  font-family: "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.core-credit { font-size: 13px; opacity: 0.8; }
+
+/* ---- Consistency layer: one type scale, one control family, one rhythm for every component.
+   Components inject their own styles; these rules deliberately override them so six builders
+   cannot produce six different systems. Text colours are only --ink on paper / --paper on ink. */
+#mount-footer .core-footer-inner { padding: clamp(40px, 8vw, 96px) clamp(20px, 6vw, 96px); }
+[class$="-h2"], .core-h2 {
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", Georgia, serif;
+  font-size: clamp(32px, 5vw, 56px) !important;
+  line-height: 1.05 !important;
+  font-weight: 400 !important;
+  margin: 0 0 0.35em !important;
+  letter-spacing: 0 !important;
+}
+[class$="-kicker"], .core-kicker,
+.pref-rec, .pref-tc, .pref-stop, .pref-no {
+  font-family: "SFMono-Regular", Menlo, Consolas, "Courier New", monospace !important;
+  font-size: 11px !important;
+  letter-spacing: 0.18em !important;
+  text-transform: uppercase !important;
+  color: var(--ink) !important;
+  opacity: 1 !important;
+  margin: 0 0 0.75em !important;
+}
+[class$="-lede"], [class$="-intro"], [class$="-note"], .core-intro {
+  font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+  font-size: 15px !important;
+  line-height: 1.5 !important;
+  margin: 0 0 1em !important;
+  color: var(--ink) !important;
+  opacity: 0.9 !important;
+  max-width: 62ch !important;
+}
+.torii-toggle, .season-play, .post-download, .post-redraw, .post-flip {
+  appearance: none !important; -webkit-appearance: none !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  font-family: "SFMono-Regular", Menlo, Consolas, "Courier New", monospace !important;
+  font-size: 12px !important; line-height: 1 !important; letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  min-height: 44px !important; padding: 10px 14px !important;
+  border: 1.5px solid var(--ink) !important; border-radius: 0 !important;
+  background: var(--paper) !important; color: var(--ink) !important;
+  cursor: pointer !important; transition: none !important; box-shadow: none !important;
+}
+.torii-toggle:hover, .season-play:hover, .post-redraw:hover, .post-flip:hover {
+  background: var(--ink) !important; color: var(--paper) !important;
+}
+.post-download { background: var(--ink) !important; color: var(--paper) !important; }
+.post-download:hover { outline: 2px solid var(--ink) !important; outline-offset: 2px !important; }
+.torii-toggle:focus-visible, .season-play:focus-visible,
+.post-download:focus-visible, .post-redraw:focus-visible, .post-flip:focus-visible {
+  outline: 3px solid var(--ink) !important; outline-offset: 3px !important;
+}
+#mount-prefectures, #mount-seasons, #mount-postcard, #mount-palette {
+  padding: clamp(56px, 9vw, 120px) clamp(20px, 6vw, 96px) !important;
+}
+#app #mount-palette { padding-block: clamp(32px, 5vw, 80px) !important; }
+.torii-kanji, .season-kanji, .pref-kanji, .post-kanji, .core-swatch-kanji, [lang="ja"] {
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", Georgia, serif !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; }
+}

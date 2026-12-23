@@ -1,0 +1,12 @@
+# Local tooling / caches (code-graph indexer, logs)
+.codegraph/
+*.log
+debug.log
+
+# QA / testing materials (reports, scratch dumps, test scripts)
+qa/
+
+# OS / editor noise
+Thumbs.db
+Desktop.ini
+.DS_Store
